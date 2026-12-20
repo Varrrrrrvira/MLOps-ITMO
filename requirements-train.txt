@@ -4,3 +4,4 @@ torch>=2.5,<2.9
 onnx>=1.16,<2
 onnxruntime>=1.20,<2
 mlflow>=2.20,<3
+sqlalchemy>=2,<2.1

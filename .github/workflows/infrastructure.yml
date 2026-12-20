@@ -1,0 +1,159 @@
+name: Infrastructure homework checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docker-compose:
+    name: HW 8–10 Docker, Compose and training
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and train
+        run: |
+          docker compose config --quiet
+          docker compose up --build -d
+      - name: Verify serving and tracking
+        run: |
+          set -euo pipefail
+          for i in {1..30}; do curl -fsS http://localhost:8000/health && break; sleep 2; done
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:5000/health
+          curl -fsS -X POST http://localhost:8000/predict -H 'Content-Type: application/json' -d '{"samples":[[0.2,0.5,0.8,0.4,0.1],[0.15,0.4,0.65,0.3,0.1]]}'
+          docker compose ps -a
+          docker compose images
+          docker compose exec -T inference python -c "import importlib.util; assert importlib.util.find_spec('torch') is None"
+          docker compose up -d --no-deps --force-recreate inference
+          for i in {1..30}; do curl -fsS http://localhost:8000/health && break; sleep 2; done
+          curl -fsS http://localhost:8000/health
+      - name: Save observed Docker logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          docker compose ps -a > evidence/compose-ps.txt || true
+          docker compose logs --no-color > evidence/compose-log.txt || true
+          docker compose images > evidence/image-sizes.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hw08-10-docker-evidence
+          path: evidence/
+      - name: Stop containers
+        if: always()
+        run: docker compose down || true
+
+  kubernetes-helm:
+    name: HW 11–12 and 14 Kubernetes and Helm
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Build reproducible model and images
+        run: |
+          uv sync --group ml --group service
+          uv run --no-sync python -m spectraops.data generate
+          uv run --no-sync python -m spectraops.data split
+          uv run --no-sync python -m spectraops.train
+          uv run --no-sync python -m spectraops.export
+          docker build -f Dockerfile.serve -t spectraops-serving:local .
+          docker build -f Dockerfile.k8s -t spectraops-k8s:local .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: spectraops
+      - uses: azure/setup-helm@v4
+      - name: HW11 deploy, check service, scale, rollout and rollback
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          kind load docker-image spectraops-k8s:local --name spectraops
+          kubectl create namespace spectraops
+          kubectl -n spectraops apply -f k8s/hw11.yaml
+          kubectl -n spectraops rollout status deployment/spectraops --timeout=180s
+          kubectl -n spectraops get pods,svc | tee evidence/hw11.txt
+          kubectl -n spectraops port-forward svc/spectraops 18000:80 > evidence/port-forward-11.txt 2>&1 &
+          PF=$!
+          trap 'kill "$PF" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://localhost:18000/health && break; sleep 2; done
+          curl -fsS http://localhost:18000/health | tee -a evidence/hw11.txt
+          curl -fsS -X POST http://localhost:18000/predict -H 'Content-Type: application/json' -d '{"samples":[[0.2,0.5,0.8,0.4,0.1]]}' | tee -a evidence/hw11.txt
+          kubectl -n spectraops scale deployment/spectraops --replicas=3
+          kubectl -n spectraops rollout status deployment/spectraops --timeout=180s
+          kubectl -n spectraops set env deployment/spectraops APP_VERSION=v2
+          kubectl -n spectraops rollout status deployment/spectraops --timeout=180s
+          kubectl -n spectraops rollout undo deployment/spectraops
+          kubectl -n spectraops rollout status deployment/spectraops --timeout=180s
+          kubectl -n spectraops rollout history deployment/spectraops | tee -a evidence/hw11.txt
+      - name: HW12 configuration, access control and persistence
+        run: |
+          set -euo pipefail
+          kubectl -n spectraops create secret generic spectraops-secret --from-literal=API_KEY=local-demo-key
+          kubectl -n spectraops apply -f k8s/hw12.yaml
+          kubectl -n spectraops rollout status deployment/spectraops --timeout=180s
+          kubectl -n spectraops get configmap,pvc,resourcequota,limitrange | tee evidence/hw12.txt
+          kubectl -n spectraops exec deploy/spectraops -- sha256sum /app/models/model.onnx | tee evidence/pvc-before.txt
+          kubectl -n spectraops rollout restart deployment/spectraops
+          kubectl -n spectraops rollout status deployment/spectraops --timeout=180s
+          kubectl -n spectraops exec deploy/spectraops -- sha256sum /app/models/model.onnx | tee evidence/pvc-after.txt
+          diff evidence/pvc-before.txt evidence/pvc-after.txt
+          kubectl -n spectraops port-forward svc/spectraops 18001:80 > evidence/port-forward-12.txt 2>&1 &
+          PF=$!
+          trap 'kill "$PF" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://localhost:18001/health && break; sleep 2; done
+          curl -fsS http://localhost:18001/health
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:18001/predict -H 'Content-Type: application/json' -d '{"samples":[[0.2,0.5,0.8,0.4,0.1]]}')
+          test "$STATUS" = 401
+          echo "Unauthenticated HTTP $STATUS" | tee -a evidence/hw12.txt
+          curl -fsS -X POST http://localhost:18001/predict -H 'Content-Type: application/json' -H 'X-API-Key: local-demo-key' -d '{"samples":[[0.2,0.5,0.8,0.4,0.1]]}' | tee -a evidence/hw12.txt
+      - name: HW14 Helm install upgrade rollback
+        run: |
+          set -euo pipefail
+          helm lint helm/spectraops | tee evidence/helm.txt
+          helm upgrade --install spectraops-helm helm/spectraops -n spectraops-helm --create-namespace --wait --timeout 180s
+          helm upgrade spectraops-helm helm/spectraops -n spectraops-helm --set replicaCount=1 --set appVersion=helm-v2 --wait --timeout 180s
+          helm rollback spectraops-helm 1 -n spectraops-helm --wait --timeout 180s
+          helm history spectraops-helm -n spectraops-helm | tee -a evidence/helm.txt
+          kubectl -n spectraops-helm get pods,pvc,svc | tee -a evidence/helm.txt
+      - name: Collect cluster diagnostics
+        if: always()
+        run: |
+          mkdir -p evidence
+          kubectl get pods,services,pvc -A > evidence/cluster-final.txt 2>&1 || true
+          kubectl get events -A --sort-by=.metadata.creationTimestamp > evidence/events.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hw11-12-14-kubernetes-evidence
+          path: evidence/
+
+  airflow:
+    name: HW15 Airflow ETL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Airflow and execute DAG
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          docker compose -f compose.airflow.yaml up -d
+          for i in {1..30}; do
+            if docker compose -f compose.airflow.yaml exec -T airflow airflow db check >/dev/null 2>&1; then break; fi
+            sleep 4
+          done
+          docker compose -f compose.airflow.yaml exec -T airflow airflow db check
+          docker compose -f compose.airflow.yaml exec -T airflow airflow dags test spectra_etl 2026-12-20T00:00:00+00:00 | tee evidence/airflow-dag-test.txt
+          docker compose -f compose.airflow.yaml exec -T airflow cat /opt/airflow/work/summary.json | tee evidence/airflow-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hw15-airflow-evidence
+          path: evidence/
+      - name: Stop Airflow
+        if: always()
+        run: docker compose -f compose.airflow.yaml down || true

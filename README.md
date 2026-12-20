@@ -191,3 +191,11 @@ docker compose -f compose.airflow.yaml exec airflow cat /opt/airflow/work/summar
 3. Добавить новый `uv.lock`, `.dvc`, `dvc.lock` и реальные отчёты в Git.
 4. Выполнить `bash scripts/hw04_07.sh`; проверять сообщения об ошибках, не выдавать непрошедшие этапы за успешные.
 5. Запускать контейнерные задания по разделам README, когда установлен Docker.
+
+## Проверка инфраструктуры в GitHub Actions
+
+Workflow **Infrastructure homework checks** запускает Docker Compose, Kind/Kubernetes,
+Helm и Airflow непосредственно на Ubuntu runner. Это воспроизводимая альтернатива
+локальной установке Docker Desktop. Вкладка Actions показывает фактический статус
+каждого job, а после выполнения доступны лог-файлы в Artifacts. Неуспешные проверки
+остаются видимыми; результаты не подменяются примерами.
