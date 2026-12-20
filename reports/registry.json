@@ -1,0 +1,12 @@
+[
+  {
+    "version": "1",
+    "run_id": "a855efc9953c49afa6c0dc97afe4e317",
+    "val_rmse": 0.010257115587592125
+  },
+  {
+    "version": "2",
+    "run_id": "7ae5eb2278894c52baac5c0a9212dd5b",
+    "val_rmse": 0.010163133032619953
+  }
+]

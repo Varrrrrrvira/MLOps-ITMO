@@ -1,0 +1,6 @@
+{
+  "max_abs_error": 1.1920928955078125e-07,
+  "pytorch_ms_per_batch": 0.01100583998777438,
+  "onnx_ms_per_batch": 0.0095766600134084,
+  "size_bytes": 1594
+}

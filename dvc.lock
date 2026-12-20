@@ -77,18 +77,18 @@ stages:
         train:
           seed: 42
           epochs: 60
-          hidden: 24
+          hidden: 32
           lr: 0.02
           batch_size: 32
     outs:
     - path: models/model.pt
       hash: md5
-      md5: 5239e12770d2946cd227b055a4b8ee4a
-      size: 3081
+      md5: abd456755061561230fd071a53fd0f59
+      size: 3209
     - path: reports/training.json
       hash: md5
-      md5: 90135980129c325bcaf4b6062305bdb4
-      size: 92
+      md5: 87241215a6771e7dd8015f89b26ea463
+      size: 94
   evaluate:
     cmd: uv run --no-sync python -m spectraops.evaluate
     deps:
@@ -98,8 +98,8 @@ stages:
       size: 4807
     - path: models/model.pt
       hash: md5
-      md5: 5239e12770d2946cd227b055a4b8ee4a
-      size: 3081
+      md5: abd456755061561230fd071a53fd0f59
+      size: 3209
     - path: src/spectraops/evaluate.py
       hash: md5
       md5: 8f952e5028577c04a621503219676145
@@ -107,8 +107,8 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: 2414e17b2eb3cc4e9d672dfc80fd7249
-      size: 88
+      md5: 96db87cc2fe15cba65f557f0cb3ec3b0
+      size: 87
   profile:
     cmd: uv run --no-sync python -m spectraops.profile
     deps:
