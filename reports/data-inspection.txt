@@ -1,0 +1,2 @@
+Samples: 480; features: 5; target: concentration (relative units)
+Target range: 0.055—0.999

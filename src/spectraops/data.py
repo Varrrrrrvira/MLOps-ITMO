@@ -1,4 +1,5 @@
 """Create deterministic simulated absorbance measurements; no real lab data."""
+
 import argparse
 from pathlib import Path
 
@@ -47,7 +48,9 @@ def split(data: Array, seed: int) -> tuple[Array, Array, Array]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", nargs="?", default="inspect", choices=["inspect", "generate", "split"])
+    parser.add_argument(
+        "stage", nargs="?", default="inspect", choices=["inspect", "generate", "split"]
+    )
     args = parser.parse_args()
     cfg = load_config()["data"]
     if args.stage == "split":

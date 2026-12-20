@@ -1,4 +1,5 @@
 """Train a deterministic MLP; optionally track the run in MLflow."""
+
 import argparse
 import json
 import os
@@ -31,7 +32,9 @@ def fit(cfg: dict[str, Any], train_path: str = "data/train.csv", val_path: str =
     x, y = tensors(train_path)
     vx, vy = tensors(val_path)
     loader = DataLoader(
-        TensorDataset(x, y), batch_size=int(cfg["batch_size"]), shuffle=True,
+        TensorDataset(x, y),
+        batch_size=int(cfg["batch_size"]),
+        shuffle=True,
         generator=torch.Generator().manual_seed(int(cfg["seed"])),
     )
     history = []
@@ -47,11 +50,15 @@ def fit(cfg: dict[str, Any], train_path: str = "data/train.csv", val_path: str =
         model.eval()
         with torch.no_grad():
             val_rmse = float(torch.sqrt(loss_fn(model(vx), vy)))
-        history.append({"epoch": epoch + 1, "train_loss": float(np.mean(batch_losses)), "val_rmse": val_rmse})
+        history.append(
+            {"epoch": epoch + 1, "train_loss": float(np.mean(batch_losses)), "val_rmse": val_rmse}
+        )
     return model.eval(), history
 
 
-def save(model: nn.Module, cfg: dict[str, Any], history: list[dict], path: str = "models/model.pt") -> None:
+def save(
+    model: nn.Module, cfg: dict[str, Any], history: list[dict], path: str = "models/model.pt"
+) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     torch.save({"hidden": cfg["hidden"], "state_dict": model.state_dict()}, path)
     Path("reports").mkdir(exist_ok=True)
@@ -71,7 +78,9 @@ def log_run(cfg: dict[str, Any], model: nn.Module, history: list[dict], label: s
     with mlflow.start_run(run_name=label) as run:
         mlflow.log_params(cfg)
         for row in history:
-            mlflow.log_metrics({"train_loss": row["train_loss"], "val_rmse": row["val_rmse"]}, step=row["epoch"])
+            mlflow.log_metrics(
+                {"train_loss": row["train_loss"], "val_rmse": row["val_rmse"]}, step=row["epoch"]
+            )
         mlflow.pytorch.log_model(model, artifact_path="model", pip_requirements=["torch", "numpy"])
         return run.info.run_id
 

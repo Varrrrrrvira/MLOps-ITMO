@@ -1,4 +1,5 @@
 """Read reproducible parameters from YAML."""
+
 from pathlib import Path
 from typing import Any
 

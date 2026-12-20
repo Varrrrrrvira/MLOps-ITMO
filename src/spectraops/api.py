@@ -1,4 +1,5 @@
 """Serve inference via a small validated JSON REST API."""
+
 import os
 from functools import lru_cache
 from pathlib import Path

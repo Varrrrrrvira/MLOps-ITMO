@@ -1,4 +1,5 @@
 """Export PyTorch to ONNX and validate numerical equivalence."""
+
 import argparse
 import json
 import time
@@ -28,9 +29,16 @@ def main() -> None:
     x = torch.rand(16, N_FEATURES)
     path = "models/model.onnx"
     Path(path).parent.mkdir(exist_ok=True)
-    torch.onnx.export(model, x, path, input_names=["absorbance"], output_names=["concentration"],
-                      dynamic_axes={"absorbance": {0: "batch"}, "concentration": {0: "batch"}},
-                      opset_version=17, dynamo=False)
+    torch.onnx.export(
+        model,
+        x,
+        path,
+        input_names=["absorbance"],
+        output_names=["concentration"],
+        dynamic_axes={"absorbance": {0: "batch"}, "concentration": {0: "batch"}},
+        opset_version=17,
+        dynamo=False,
+    )
     onnx.checker.check_model(onnx.load(path))
     session = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
     with torch.no_grad():
@@ -44,10 +52,12 @@ def main() -> None:
     start = time.perf_counter()
     for _ in range(50):
         session.run(None, {"absorbance": x.numpy()})
-    metrics = {"max_abs_error": float(np.max(np.abs(reference - actual))),
-               "pytorch_ms_per_batch": torch_ms,
-               "onnx_ms_per_batch": (time.perf_counter() - start) * 20,
-               "size_bytes": Path(path).stat().st_size}
+    metrics = {
+        "max_abs_error": float(np.max(np.abs(reference - actual))),
+        "pytorch_ms_per_batch": torch_ms,
+        "onnx_ms_per_batch": (time.perf_counter() - start) * 20,
+        "size_bytes": Path(path).stat().st_size,
+    }
     Path("reports").mkdir(exist_ok=True)
     Path("reports/onnx.json").write_text(json.dumps(metrics, indent=2) + "\n")
     print(json.dumps(metrics, indent=2))

@@ -1,0 +1,51 @@
+schema: '2.0'
+stages:
+  generate:
+    cmd: uv run --no-sync python -m spectraops.data generate
+    deps:
+    - path: src/spectraops/config.py
+      hash: md5
+      md5: 210bd81d5be22330134383cd33b33b29
+      size: 372
+    - path: src/spectraops/data.py
+      hash: md5
+      md5: 574e720460f8d2c6d82d3f623e0968b1
+      size: 2546
+    params:
+      params.yaml:
+        data:
+          seed: 42
+          samples: 480
+          noise: 0.015
+    outs:
+    - path: data/raw.csv
+      hash: md5
+      md5: 0f7a54837035aa3bdb7ac46d6eed60bb
+      size: 31743
+  split:
+    cmd: uv run --no-sync python -m spectraops.data split
+    deps:
+    - path: data/raw.csv
+      hash: md5
+      md5: 0f7a54837035aa3bdb7ac46d6eed60bb
+      size: 31743
+    - path: src/spectraops/data.py
+      hash: md5
+      md5: 574e720460f8d2c6d82d3f623e0968b1
+      size: 2546
+    params:
+      params.yaml:
+        data.seed: 42
+    outs:
+    - path: data/test.csv
+      hash: md5
+      md5: ee90a8fcd8894233cf7d61e87b2c3e11
+      size: 4807
+    - path: data/train.csv
+      hash: md5
+      md5: f315b1b1f277a6cee9a0bde86145d602
+      size: 22238
+    - path: data/val.csv
+      hash: md5
+      md5: 235ec0a694ca9f03937086fafda0ad80
+      size: 4806

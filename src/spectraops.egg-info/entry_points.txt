@@ -1,0 +1,2 @@
+[console_scripts]
+spectraops = spectraops.data:main

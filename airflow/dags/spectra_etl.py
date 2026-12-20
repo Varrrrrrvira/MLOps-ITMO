@@ -1,4 +1,5 @@
 """Reproducible ETL on deterministic synthetic spectroscopy measurements."""
+
 import csv
 import json
 from datetime import datetime, timedelta
@@ -27,7 +28,13 @@ def spectra_etl():
             writer.writerow(["sample", "absorbance"])
             writer.writerows([["A", 0.20], ["B", 0.44], ["C", ""], ["D", 0.8], ["E", -0.1]])
 
-    sensor = FileSensor(task_id="wait_for_csv", filepath=str(WORK / "raw.csv"), fs_conn_id="fs_default", poke_interval=5, timeout=120)
+    sensor = FileSensor(
+        task_id="wait_for_csv",
+        filepath=str(WORK / "raw.csv"),
+        fs_conn_id="fs_default",
+        poke_interval=5,
+        timeout=120,
+    )
 
     @task
     def transform():
@@ -39,7 +46,12 @@ def spectra_etl():
                 except (ValueError, TypeError):
                     continue
                 if 0 <= absorbance <= 1:
-                    rows.append({"sample": row["sample"], "concentration_relative": round(absorbance / 1.15, 4)})
+                    rows.append(
+                        {
+                            "sample": row["sample"],
+                            "concentration_relative": round(absorbance / 1.15, 4),
+                        }
+                    )
         return rows
 
     @task
@@ -48,7 +60,10 @@ def spectra_etl():
             writer = csv.DictWriter(f, fieldnames=["sample", "concentration_relative"])
             writer.writeheader()
             writer.writerows(rows)
-        summary = {"rows": len(rows), "mean_concentration": sum(row["concentration_relative"] for row in rows) / len(rows)}
+        summary = {
+            "rows": len(rows),
+            "mean_concentration": sum(row["concentration_relative"] for row in rows) / len(rows),
+        }
         (WORK / "summary.json").write_text(json.dumps(summary, indent=2))
         return summary
 

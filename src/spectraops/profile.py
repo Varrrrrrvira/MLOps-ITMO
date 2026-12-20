@@ -1,4 +1,5 @@
 """Measure CPU execution and memory allocations during a training step."""
+
 from pathlib import Path
 
 import torch
@@ -13,7 +14,9 @@ def main() -> None:
     x, y = tensors("data/train.csv")
     model = make_model()
     opt = torch.optim.Adam(model.parameters())
-    with profile(activities=[ProfilerActivity.CPU], profile_memory=True, record_shapes=True) as prof:
+    with profile(
+        activities=[ProfilerActivity.CPU], profile_memory=True, record_shapes=True
+    ) as prof:
         for _ in range(5):
             opt.zero_grad()
             torch.nn.functional.mse_loss(model(x[:32]), y[:32]).backward()
