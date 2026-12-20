@@ -1,0 +1,19 @@
+.............                                                            [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/varvaratrusevic/Desktop/MLOps-ITMO/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.12.16-final-0 _______________
+
+Name                      Stmts   Miss  Cover   Missing
+-------------------------------------------------------
+src/spectraops/data.py       52      1    98%   71
+src/spectraops/model.py      10      0   100%
+src/spectraops/train.py      69      1    99%   101
+-------------------------------------------------------
+TOTAL                       131      2    98%
+Required test coverage of 85% reached. Total coverage: 98.47%
+13 passed, 1 warning in 3.30s
