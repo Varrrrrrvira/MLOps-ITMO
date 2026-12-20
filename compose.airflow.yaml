@@ -1,0 +1,14 @@
+services:
+  airflow:
+    image: apache/airflow:2.10.5
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - airflow-home:/opt/airflow
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW_CONN_FS_DEFAULT: '{"conn_type":"fs","extra":{"path":"/"}}'
+    command: standalone
+volumes:
+  airflow-home:

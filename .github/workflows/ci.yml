@@ -1,0 +1,33 @@
+name: SpectraOps CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --group ml --group service
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync ty check src/spectraops/data.py src/spectraops/config.py
+      - run: uv run --no-sync pytest -q --cov=spectraops.data --cov=spectraops.model --cov=spectraops.train --cov-report=term-missing
+      - run: uv run --no-sync python -m spectraops.data generate
+      - run: uv run --no-sync python -m spectraops.data split
+      - run: uv run --no-sync python -m spectraops.train
+      - run: uv run --no-sync python -m spectraops.evaluate
+      - run: uv run --no-sync python -m spectraops.export
+      - run: docker compose config --quiet
+      - run: docker build -f Dockerfile.serve -t spectraops-ci .
+      - run: |
+          docker run -d --name spectraops-ci -p 8000:8000 -v "$PWD/models:/app/models:ro" spectraops-ci
+          for i in {1..20}; do curl -fsS http://localhost:8000/health && break; sleep 2; done
+          curl -fsS -X POST http://localhost:8000/predict -H 'Content-Type: application/json' -d '{"samples":[[0.2,0.5,0.8,0.4,0.1]]}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observed-model-metrics
+          path: reports/*.json

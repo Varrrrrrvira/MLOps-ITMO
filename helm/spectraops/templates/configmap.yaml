@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  MAX_BATCH: {{ .Values.maxBatch | quote }}
+  APP_VERSION: {{ .Values.appVersion | quote }}

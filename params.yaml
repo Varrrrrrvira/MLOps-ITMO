@@ -1,0 +1,10 @@
+data:
+  seed: 42
+  samples: 480
+  noise: 0.015
+train:
+  seed: 42
+  epochs: 60
+  hidden: 24
+  lr: 0.02
+  batch_size: 32

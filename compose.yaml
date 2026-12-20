@@ -1,0 +1,44 @@
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - tracking:/store
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile.train
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - model:/app/models
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    mem_limit: 2g
+    cpus: 2
+  inference:
+    build:
+      context: .
+      dockerfile: Dockerfile.serve
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - model:/app/models:ro
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    environment:
+      MAX_BATCH: 64
+    mem_limit: 512m
+volumes:
+  tracking:
+  model:

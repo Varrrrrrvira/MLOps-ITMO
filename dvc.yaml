@@ -1,0 +1,53 @@
+stages:
+  generate:
+    cmd: uv run --no-sync python -m spectraops.data generate
+    deps:
+      - src/spectraops/data.py
+      - src/spectraops/config.py
+    params:
+      - data
+    outs:
+      - data/raw.csv
+  split:
+    cmd: uv run --no-sync python -m spectraops.data split
+    deps:
+      - data/raw.csv
+      - src/spectraops/data.py
+    params:
+      - data.seed
+    outs:
+      - data/train.csv
+      - data/val.csv
+      - data/test.csv
+  train:
+    cmd: uv run --no-sync python -m spectraops.train
+    deps:
+      - data/train.csv
+      - data/val.csv
+      - src/spectraops/model.py
+      - src/spectraops/train.py
+      - src/spectraops/config.py
+    params:
+      - train
+    outs:
+      - models/model.pt
+    metrics:
+      - reports/training.json:
+          cache: false
+  evaluate:
+    cmd: uv run --no-sync python -m spectraops.evaluate
+    deps:
+      - models/model.pt
+      - data/test.csv
+      - src/spectraops/evaluate.py
+    metrics:
+      - reports/metrics.json:
+          cache: false
+  profile:
+    cmd: uv run --no-sync python -m spectraops.profile
+    deps:
+      - data/train.csv
+      - src/spectraops/profile.py
+      - src/spectraops/model.py
+    outs:
+      - reports/profile.txt

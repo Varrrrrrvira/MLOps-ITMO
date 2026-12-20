@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spectraops
+  labels:
+    app: spectraops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: spectraops
+  template:
+    metadata:
+      labels:
+        app: spectraops
+    spec:
+      securityContext:
+        fsGroup: 10001
+      initContainers:
+        - name: model
+          image: spectraops-k8s:local
+          imagePullPolicy: Never
+          command: ["sh", "-c", "cp /opt/model/model.onnx /app/models/model.onnx"]
+          volumeMounts:
+            - name: model
+              mountPath: /app/models
+      containers:
+        - name: inference
+          image: spectraops-k8s:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: APP_VERSION
+              value: v1
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: model
+              mountPath: /app/models
+              readOnly: true
+      volumes:
+        - name: model
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spectraops
+spec:
+  selector:
+    app: spectraops
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP

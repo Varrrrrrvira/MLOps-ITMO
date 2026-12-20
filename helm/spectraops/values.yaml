@@ -1,0 +1,19 @@
+replicaCount: 2
+image:
+  repository: spectraops-k8s
+  tag: local
+  pullPolicy: Never
+service:
+  port: 80
+maxBatch: 64
+appVersion: helm-v1
+existingSecret: ""
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+persistence:
+  size: 100Mi
