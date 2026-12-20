@@ -49,3 +49,83 @@ stages:
       hash: md5
       md5: 235ec0a694ca9f03937086fafda0ad80
       size: 4806
+  train:
+    cmd: uv run --no-sync python -m spectraops.train
+    deps:
+    - path: data/train.csv
+      hash: md5
+      md5: f315b1b1f277a6cee9a0bde86145d602
+      size: 22238
+    - path: data/val.csv
+      hash: md5
+      md5: 235ec0a694ca9f03937086fafda0ad80
+      size: 4806
+    - path: src/spectraops/config.py
+      hash: md5
+      md5: 210bd81d5be22330134383cd33b33b29
+      size: 372
+    - path: src/spectraops/model.py
+      hash: md5
+      md5: 8273d23f9c676394e665c47b820b1159
+      size: 514
+    - path: src/spectraops/train.py
+      hash: md5
+      md5: ee1f2cb50606e9764f58f8cc4b51c6e1
+      size: 3296
+    params:
+      params.yaml:
+        train:
+          seed: 42
+          epochs: 60
+          hidden: 24
+          lr: 0.02
+          batch_size: 32
+    outs:
+    - path: models/model.pt
+      hash: md5
+      md5: 5239e12770d2946cd227b055a4b8ee4a
+      size: 3081
+    - path: reports/training.json
+      hash: md5
+      md5: 90135980129c325bcaf4b6062305bdb4
+      size: 92
+  evaluate:
+    cmd: uv run --no-sync python -m spectraops.evaluate
+    deps:
+    - path: data/test.csv
+      hash: md5
+      md5: ee90a8fcd8894233cf7d61e87b2c3e11
+      size: 4807
+    - path: models/model.pt
+      hash: md5
+      md5: 5239e12770d2946cd227b055a4b8ee4a
+      size: 3081
+    - path: src/spectraops/evaluate.py
+      hash: md5
+      md5: 8f952e5028577c04a621503219676145
+      size: 651
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 2414e17b2eb3cc4e9d672dfc80fd7249
+      size: 88
+  profile:
+    cmd: uv run --no-sync python -m spectraops.profile
+    deps:
+    - path: data/train.csv
+      hash: md5
+      md5: f315b1b1f277a6cee9a0bde86145d602
+      size: 22238
+    - path: src/spectraops/model.py
+      hash: md5
+      md5: 8273d23f9c676394e665c47b820b1159
+      size: 514
+    - path: src/spectraops/profile.py
+      hash: md5
+      md5: fcc6023fb11d3611233fb27d56166548
+      size: 909
+    outs:
+    - path: reports/profile.txt
+      hash: md5
+      md5: 766821e46724830bed5ee0bb316d31f7
+      size: 3259
